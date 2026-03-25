@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8" />
+  <title>BTC Converter</title>
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.6.2/dist/ethers.umd.min.js"></script>
+</head>
+
+<body style="background:#0b0f1a;color:white;font-family:sans-serif;text-align:center;padding:40px;">
+
+<h1>BTC → Fiat Converter</h1>
+
+<input id="btc" type="number" placeholder="Enter BTC amount" step="0.0001" />
+<button onclick="convert()">Convert</button>
+
+<h2 id="result"></h2>
+
+<script>
+const contractAddress = "0xC1FAd75525ed7Ff2543bf779302500CAB6dcF842";
+
+const abi = [
+  "function trigger(uint256 amount) external"
+];
+
+async function getBTCPrice() {
+  const res = await fetch("https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=usd,eur,egp,sar");
+  return await res.json();
+}
+
+async function convert() {
+  const btc = parseFloat(document.getElementById("btc").value);
+  if (!btc) return;
+
+  const price = await getBTCPrice();
+  const p = price.bitcoin;
+
+  const usd = btc * p.usd;
+  const eur = btc * p.eur;
+  const egp = btc * p.egp;
+  const sar = btc * p.sar;
+
+  document.getElementById("result").innerHTML = `
+    USD: ${usd.toFixed(2)} <br>
+    EUR: ${eur.toFixed(2)} <br>
+    EGP: ${egp.toFixed(2)} <br>
+    SAR: ${sar.toFixed(2)}
+  `;
+
+  if (window.ethereum) {
+    const provider = new ethers.BrowserProvider(window.ethereum);
+    const signer = await provider.getSigner();
+    const contract = new ethers.Contract(contractAddress, abi, signer);
+
+    const tx = await contract.trigger(Math.floor(btc * 1e8));
+    await tx.wait();
+  } else {
+    alert("Please install MetaMask");
+  }
+}
+</script>
+
+</body>
+</html>
